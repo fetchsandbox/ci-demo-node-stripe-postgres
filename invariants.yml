@@ -1,0 +1,16 @@
+invariants:
+  - name: exactly one ledger refund
+    query: SELECT COUNT(*) FROM refund_ledger
+    expect: {equals: 1}
+  - name: exactly one twin refund
+    query: SELECT refunds FROM observed_provider
+    expect: {equals: 1}
+  - name: a signed refund event was received
+    query: SELECT COUNT(*) FROM notifications
+    expect: {gte: 1}
+  - name: a duplicate notification was accepted only once in state
+    query: |
+      SELECT COUNT(*) FROM (
+        SELECT event_id FROM notification_attempts GROUP BY event_id HAVING COUNT(*) >= 2
+      ) repeated JOIN notifications USING (event_id)
+    expect: {gte: 1}

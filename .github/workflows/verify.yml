@@ -1,0 +1,40 @@
+name: Verify application state
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: fetchsandbox-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: billing
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U fixture -d billing" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://fixture:disposable-ci-only@127.0.0.1:5432/billing
+      STRIPE_WEBHOOK_SECRET: whsec_fixture_local_only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: fetchsandbox/verify-action@v1
+        with:
+          api-key: ${{ secrets.FETCHSANDBOX_API_KEY }}
+          fail-on-error: 'true'
+          comment-pr: 'true'

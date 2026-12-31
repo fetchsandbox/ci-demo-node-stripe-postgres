@@ -1,0 +1,12 @@
+version: 1
+advisory: true
+providers:
+  - spec: stripe
+    base_url_env: STRIPE_API_BASE
+    api_key_env: STRIPE_API_KEY
+    webhook:
+      to: http://127.0.0.1:39019/webhooks/stripe
+      secret_env: STRIPE_WEBHOOK_SECRET
+      duplicate: true
+test: [npm, test]
+sql: {file: invariants.yml}
